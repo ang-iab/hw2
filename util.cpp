@@ -2,6 +2,7 @@
 #include <sstream>
 #include <cctype>
 #include <algorithm>
+#include <set>
 #include "util.h"
 
 using namespace std;
@@ -15,16 +16,29 @@ std::string convToLower(std::string src)
     to a set of words based on the criteria given in the assignment **/
 std::set<std::string> parseStringToWords(string rawWords)
 {
+    std::set<std::string> wordSet;
+    
+    if (rawWords.size() > 1)
+    {
+        int start = 0;
 
+        for (size_t i = 0; i < rawWords.size(); ++i)
+        {
+            char ch = rawWords[i];
 
+            if (ispunct(ch) || ch == ' ') 
+            {
+                int len = i - start;
+                if (len > 1) wordSet.insert(convToLower(rawWords.substr(start, len))); // a keyword must have more than 1 char
+                start = i + 1;
+            }
+        }
 
-
-
-
-
-
-
-
+        int len = rawWords.size() - start;
+        if (len > 1) wordSet.insert(convToLower(rawWords.substr(start, len)));
+    }
+    
+    return wordSet;
 }
 
 /**************************************************

@@ -1,6 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include <set>
+#include <map>
 #include <sstream>
 #include <vector>
 #include <iomanip>
@@ -9,6 +10,7 @@
 #include "db_parser.h"
 #include "product_parser.h"
 #include "util.h"
+#include "mydatastore.h"
 
 using namespace std;
 struct ProdNameSorter {
@@ -29,7 +31,7 @@ int main(int argc, char* argv[])
      * Declare your derived DataStore object here replacing
      *  DataStore type to your derived type
      ****************/
-    DataStore ds;
+    MyDataStore ds;
 
 
 
@@ -62,6 +64,7 @@ int main(int argc, char* argv[])
     cout << "====================================" << endl;
 
     vector<Product*> hits;
+    map<string, vector<Product*>> cart;
     bool done = false;
     while(!done) {
         cout << "\nEnter command: " << endl;
@@ -69,6 +72,8 @@ int main(int argc, char* argv[])
         getline(cin,line);
         stringstream ss(line);
         string cmd;
+        set<User*> userSet = ds.getUser();
+
         if((ss >> cmd)) {
             if( cmd == "AND") {
                 string term;
@@ -100,10 +105,131 @@ int main(int argc, char* argv[])
                 done = true;
             }
 	    /* Add support for other commands here */
+            else if (cmd == "ADD")
+            {
+                string username;
+                string hitResultIdx;
+                int idx;
+                bool ValidUser = false;
 
+                if (ss >> username)
+                {
+                    for (set<User*>::iterator it = userSet.begin(); it != userSet.end(); ++it)
+                    {
+                        if ((*it)->getName() == username)
+                        {   
+                            ValidUser = true;
+                            break;
+                        }
+                    }
 
+                    if (ValidUser)
+                    {
+                        while (ss >> hitResultIdx)
+                        {
+                            idx = stoi(hitResultIdx) - 1; // convert hitResultIdx to 0-based idx
+                            
+                            if (idx >= 0 && idx < static_cast<int>(hits.size()))
+                            {
+                                cart[username].push_back(hits[idx]);
+                            }
+                            else
+                            {
+                                cout << "Invalid request" << endl;
+                            }
+                        }
+                    }
+                    else // username not found
+                    {
+                        cout << "Invalid request" << endl;
+                    }
+                }
+                else // username not provided
+                {
+                    cout << "Invalid request" << endl;
+                }
+            }
+            else if (cmd == "VIEWCART")
+            {
+                string username;
+                bool ValidUser = false;
 
+                if (ss >> username)
+                {
+                    for (set<User*>::iterator it = userSet.begin(); it != userSet.end(); ++it)
+                    {
+                        if ((*it)->getName() == username)
+                        {   
+                            ValidUser = true;
+                            break;
+                        }
+                    }
 
+                    if (ValidUser)
+                    {
+                        for (size_t i = 0; i < cart[username].size(); ++i)
+                        {
+                            cout << "Item " << i + 1 << endl;
+                            cout << cart[username][i]->displayString() << endl;
+                        }
+                    }
+                    else // username not found
+                    {
+                        cout << "Invalid username" << endl;  
+                    }
+                }
+                else // username not provided
+                {
+                    cout << "Invalid username" << endl;
+                }
+            }
+            else if (cmd == "BUYCART")
+            {
+                string username;
+                User* user;
+                bool ValidUser = false;
+
+                if (ss >> username)
+                {
+                    for (set<User*>::iterator it = userSet.begin(); it != userSet.end(); ++it)
+                    {
+                        if ((*it)->getName() == username)
+                        {   
+                            user = *it;
+                            ValidUser = true;
+                            break;
+                        }
+                    }
+
+                    if (ValidUser)
+                    {
+                        vector<Product*> productsLeft; // products that are bought unsuccessfully
+
+                        for (size_t i = 0; i < cart[username].size(); ++i)
+                        {
+                            int oldQty = cart[username][i]->getQty();
+                            double oldBalance = user->getBalance();
+                            ds.buy(*user, *cart[username][i]);
+
+                            // if purchase failed
+                            if (cart[username][i]->getQty() == oldQty || user->getBalance() == oldBalance)
+                            {
+                                productsLeft.push_back(cart[username][i]);
+                            }
+                        }
+
+                        cart[username] = productsLeft;
+                    }
+                    else // username not found
+                    {
+                        cout << "Invalid username" << endl;
+                    }
+                }
+                else // username not provided
+                {
+                    cout << "Invalid username" << endl;
+                }
+            }
             else {
                 cout << "Unknown command" << endl;
             }

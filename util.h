@@ -13,20 +13,48 @@
 template <typename T>
 std::set<T> setIntersection(std::set<T>& s1, std::set<T>& s2)
 {
+    std::set<T> intersect;
+    std::set<T>* small;
+    std::set<T>* large;
 
+    if (s1.size() > s2.size())
+    {
+        large = &s1;
+        small = &s2;
+    }
+    else
+    {
+        large = &s2;
+        small = &s1;
+    } 
 
+    for (typename std::set<T>::iterator it = small->begin(); it != small->end(); ++it)
+    {
+        if (large->find(*it) != large->end())
+        {
+            intersect.insert(*it);
+        }
+    }
 
-
-
+    return intersect;
 }
+
 template <typename T>
 std::set<T> setUnion(std::set<T>& s1, std::set<T>& s2)
 {
+    std::set<T> unionSet;
 
+    for (typename std::set<T>::iterator it = s1.begin(); it != s1.end(); ++it)
+    {
+        unionSet.insert(*it);
+    }
 
+    for (typename std::set<T>::iterator it = s2.begin(); it != s2.end(); ++it)
+    { 
+        unionSet.insert(*it);
+    }
 
-
-
+    return unionSet;
 }
 
 /***********************************************/
